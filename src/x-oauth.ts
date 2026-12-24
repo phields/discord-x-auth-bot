@@ -100,7 +100,7 @@ export async function completeXOAuth(
   const tokenResponse = await fetch(X_TOKEN_URL, { method: "POST", headers, body });
   const token = await tokenResponse.json<XTokenResponse>();
   if (!tokenResponse.ok || !token.access_token) {
-    console.error(JSON.stringify({ event: "x_token_exchange_failed", status: tokenResponse.status, error: token.error }));
+    console.error(JSON.stringify({ event: "x_token_exchange_failed", status: tokenResponse.status }));
     throw new OAuthError("X 授权交换失败，请重新发起验证。", 502);
   }
 
@@ -112,15 +112,6 @@ export async function completeXOAuth(
     console.error(JSON.stringify({
       event: "x_user_lookup_failed",
       status: meResponse.status,
-      title: me.title,
-      detail: me.detail,
-      type: me.type,
-      reason: me.reason,
-      requiredEnrollment: me.required_enrollment,
-      registrationUrl: me.registration_url,
-      grantedScopes: token.scope,
-      errors: me.errors,
-      requestId: meResponse.headers.get("x-request-id"),
     }));
     if (me.type?.endsWith("/client-forbidden")) {
       throw new OAuthError("X 已授权，但该 App 尚未获得 X API 访问资格。请将 App 移入 Pay Per Use 项目并启用 API 计费后重试。", 502);
