@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { discordApp } from "../src/discord";
@@ -6,7 +6,7 @@ import { discordApp } from "../src/discord";
 const keys = generateKeyPairSync("ed25519");
 const publicKey = keys.publicKey.export({ format: "der", type: "spki" }).subarray(-32).toString("hex");
 
-async function click(t: Parameters<Parameters<typeof test>[1]>[0], options: {
+async function click(t: TestContext, options: {
   existing?: boolean; guildId?: string; grantStatus?: number; removeStatus?: number; networkError?: boolean;
 } = {}) {
   const calls: { method: string; url: string; body: Record<string, unknown> }[] = [];
@@ -44,7 +44,8 @@ async function click(t: Parameters<Parameters<typeof test>[1]>[0], options: {
     method: "POST", body, headers: { "content-type": "application/json", "x-signature-timestamp": timestamp,
       "x-signature-ed25519": sign(null, Buffer.from(timestamp + body), keys.privateKey).toString("hex") },
   }), env as unknown as Env, { waitUntil(p: Promise<unknown>) { pending.push(p); } } as ExecutionContext);
-  const ack = await response.json();
+  const ack: unknown = await response.json();
+  assert.ok(ack && typeof ack === "object" && "type" in ack && typeof ack.type === "number");
   await Promise.all(pending);
   return { ack, calls, writes, roles };
 }
@@ -63,16 +64,21 @@ test("grant failure preserves Unverified and reports a retryable error", async (
   assert.deepEqual(r.calls.map(c => c.method), ["PUT", "PATCH"]);
   assert.deepEqual([...r.roles], ["unverified"]);
   assert.match(String(r.calls.at(-1)?.body.content), /发放失败/);
+  assert.deepEqual(r.writes, []);
 });
 
 test("cleanup failure does not claim complete success", async (t) => {
   const r = await click(t, { removeStatus: 403 });
   assert.match(String(r.calls.at(-1)?.body.content), /Unverified 移除失败/);
+  assert.deepEqual(r.writes, []);
+  assert.deepEqual(r.calls.map(c => c.method), ["PUT", "DELETE", "PATCH"]);
 });
 
 test("network failure reports an error after acknowledgement", async (t) => {
   const r = await click(t, { networkError: true });
   assert.match(String(r.calls.at(-1)?.body.content), /验证处理失败/);
+  assert.deepEqual(r.writes, []);
+  assert.deepEqual(r.calls.map(c => c.method), ["PUT", "PATCH"]);
 });
 
 test("new member still receives an OAuth link without being granted roles", async (t) => {

@@ -19,7 +19,7 @@ export async function syncVerifiedRoles(env: Env, guildId: string, userId: strin
     if (!response.ok) {
       console.error(JSON.stringify({
         event: method === "PUT" ? "discord_role_grant_failed" : "discord_unverified_role_remove_failed",
-        status: response.status, userId, roleId,
+        status: response.status,
       }));
       throw new OAuthError(method === "PUT"
         ? "X 绑定已保留，但身份组发放失败，请再次点击验证按钮重试；若仍失败请联系管理员。"

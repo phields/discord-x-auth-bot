@@ -64,7 +64,7 @@ export const discordApp = new DiscordHono<DiscordEnv>({
           components: new Components().row(new Button(url, "前往 X 授权", "Link")),
         });
       } catch (error) {
-        console.error(JSON.stringify({ event: "x_auth_start_failed", userId, guildId, expected: error instanceof OAuthError }));
+        console.error(JSON.stringify({ event: "x_auth_start_failed", expected: error instanceof OAuthError }));
         await c.followup(error instanceof OAuthError ? error.message : "验证处理失败，请再次点击按钮重试或联系管理员。");
       }
     });
